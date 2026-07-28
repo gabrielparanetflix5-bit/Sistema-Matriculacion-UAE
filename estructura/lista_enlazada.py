@@ -113,6 +113,76 @@ class ColaEspera:
             # Avanza al siguiente nodo
             actual = actual.siguiente
 
+    # Devuelve la cola como una lista de Python (útil para la GUI)
+    def a_lista(self):
+        elementos = []
+        actual = self.frente
+        while actual:
+            elementos.append(actual.estudiante)
+            actual = actual.siguiente
+        return elementos
+
+
+# -----------------------------------------------------------------
+# Requisito número 2 (ampliado) - Taller 14
+# Lista DOBLEMENTE enlazada que registra el HISTORIAL de matrículas
+# ya atendidas, permitiendo recorrerlo hacia adelante y hacia atrás.
+# -----------------------------------------------------------------
+
+class NodoDoble:
+    """Nodo de la lista doblemente enlazada de historial."""
+
+    def __init__(self, estudiante, materia):
+        self.estudiante = estudiante
+        self.materia = materia
+        self.anterior = None
+        self.siguiente = None
+
+
+class HistorialAtenciones:
+    """Lista doblemente enlazada que guarda, en orden cronológico,
+    cada matrícula que ya fue atendida (estudiante + materia)."""
+
+    def __init__(self):
+        self.cabeza = None   # primer nodo del historial
+        self.cola = None     # último nodo agregado
+
+    # Agrega una atención al final del historial (O(1))
+    def agregar(self, estudiante, materia):
+        nuevo = NodoDoble(estudiante, materia)
+
+        if self.cabeza is None:
+            self.cabeza = nuevo
+            self.cola = nuevo
+        else:
+            nuevo.anterior = self.cola
+            self.cola.siguiente = nuevo
+            self.cola = nuevo
+
+    # Comprueba si el historial está vacío
+    def esta_vacio(self):
+        return self.cabeza is None
+
+    # Recorre el historial de la más antigua a la más reciente
+    def listar_adelante(self):
+        resultado = []
+        actual = self.cabeza
+        while actual:
+            resultado.append((actual.estudiante, actual.materia))
+            actual = actual.siguiente
+        return resultado
+
+    # Recorre el historial de la más reciente a la más antigua
+    # (esto es lo que aprovecha el doble enlace: no habría que
+    # recorrer toda la lista desde el inicio para ir hacia atrás)
+    def listar_atras(self):
+        resultado = []
+        actual = self.cola
+        while actual:
+            resultado.append((actual.estudiante, actual.materia))
+            actual = actual.anterior
+        return resultado
+
 
 # Prueba de funcionamiento de la cola
 if __name__ == "__main__":
@@ -145,3 +215,14 @@ if __name__ == "__main__":
     # Muestra la cola después de la atención
     print("\nCola después de atender:")
     cola.mostrar()
+
+    # Prueba de la lista doblemente enlazada de historial
+    print("\nHistorial de atenciones (adelante):")
+    historial = HistorialAtenciones()
+    historial.agregar(atendido, "Estructuras de Datos")
+    for est, mat in historial.listar_adelante():
+        print(f"{est.mostrar_datos()} -> {mat}")
+
+    print("\nHistorial de atenciones (hacia atrás):")
+    for est, mat in historial.listar_atras():
+        print(f"{est.mostrar_datos()} -> {mat}")

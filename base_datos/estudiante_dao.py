@@ -132,6 +132,88 @@ def crear_estudiante(estudiante: Estudiante):
     conexion.close()
 
 
+def obtener_estudiante_por_cedula(cedula):
+    """
+    Recupera un único estudiante a partir de su cédula.
+    Devuelve un objeto Estudiante o None si no existe.
+    """
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    cursor.execute(
+        "SELECT cedula, nombre, carrera, semestre FROM estudiante WHERE cedula = ?",
+        (cedula,),
+    )
+
+    fila = cursor.fetchone()
+
+    conexion.close()
+
+    if fila is None:
+        return None
+
+    cedula, nombre, carrera, semestre = fila
+    return Estudiante(cedula, nombre, carrera or "", semestre or 1)
+
+
+def actualizar_estudiante(cedula, nombre=None, carrera=None, semestre=None):
+    """
+    Actualiza los datos de un estudiante ya registrado, ubicándolo
+    por su cédula. (Operación UPDATE)
+    Solo se modifican los campos que se envíen (distintos de None).
+    """
+
+    if not existe_estudiante(cedula):
+        raise ValueError(f"No existe un estudiante con la cédula {cedula}")
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    if nombre is not None:
+        cursor.execute(
+            "UPDATE estudiante SET nombre = ? WHERE cedula = ?", (nombre, cedula)
+        )
+
+    if carrera is not None:
+        cursor.execute(
+            "UPDATE estudiante SET carrera = ? WHERE cedula = ?", (carrera, cedula)
+        )
+
+    if semestre is not None:
+        cursor.execute(
+            "UPDATE estudiante SET semestre = ? WHERE cedula = ?", (semestre, cedula)
+        )
+
+    # Guarda los cambios realizados
+    conexion.commit()
+
+    # Cierra la conexión
+    conexion.close()
+
+
+def eliminar_estudiante(cedula):
+    """
+    Elimina de manera permanente a un estudiante de la base de
+    datos, ubicándolo por su cédula. (Operación DELETE)
+    """
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    cursor.execute("DELETE FROM estudiante WHERE cedula = ?", (cedula,))
+
+    filas_afectadas = cursor.rowcount
+
+    # Guarda los cambios realizados
+    conexion.commit()
+
+    # Cierra la conexión
+    conexion.close()
+
+    return filas_afectadas > 0
+
+
 def leer_estudiantes():
     """
     Recupera todos los estudiantes registrados en la base de datos.
@@ -189,3 +271,13 @@ if __name__ == "__main__":
 
     for e in leer_estudiantes():
         print(e.mostrar_datos())
+
+    # Prueba de UPDATE
+    print("\nActualizando semestre del estudiante de prueba...")
+    actualizar_estudiante("0923456799", semestre=3)
+    print(obtener_estudiante_por_cedula("0923456799").mostrar_datos())
+
+    # Prueba de DELETE
+    print("\nEliminando estudiante de prueba...")
+    eliminado = eliminar_estudiante("0923456799")
+    print("Eliminado correctamente" if eliminado else "No se encontró el registro")
